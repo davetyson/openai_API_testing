@@ -1,0 +1,1986 @@
+{
+  "info": {
+    "name": "OpenAI API Lab",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Sandbox API lab. Read README before enabling mutations. Generated schema templates are opt-in."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{api_key}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const method=pm.request.method;",
+          "if (pm.variables.get('base_url') !== 'https://api.openai.com/v1') { throw new Error('Unexpected API host'); }",
+          "if (!['GET','HEAD','OPTIONS'].includes(method) && pm.variables.get('allow_mutations') !== 'true') { pm.execution.skipRequest(); }",
+          "for (const [key,header] of [['organization_id','OpenAI-Organization'],['project_id','OpenAI-Project']]) { const v=pm.variables.get(key); if(v) pm.request.headers.upsert({key:header,value:v}); }",
+          "const url=pm.variables.replaceIn(pm.request.url.toString());",
+          "for (const match of pm.request.url.toString().matchAll(/\\{\\{([^}]+)\\}\\}/g)) { if (!pm.variables.get(match[1])) throw new Error('Fill variable: '+match[1]); }"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const expected=pm.variables.get('expected_status');",
+          "pm.test('Expected HTTP status',()=>{ if(expected) pm.expect(pm.response.code).to.eql(Number(expected)); else pm.expect(pm.response.code).to.be.within(200,299); });",
+          "const rid=pm.response.headers.get('x-request-id'); if(rid) pm.environment.set('last_request_id',rid);",
+          "if ((pm.response.headers.get('Content-Type')||'').includes('application/json')) { pm.test('Valid JSON',()=>pm.response.json()); }"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Smoke tests",
+      "item": [
+        {
+          "name": "List accessible models",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/models",
+            "header": [],
+            "description": "\n\nGET /models\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "01 Responses",
+      "item": [
+        {
+          "name": "POST /responses",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/responses",
+            "header": [],
+            "description": "\n\nPOST /responses\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": \"{{prompt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"response_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Streaming",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/responses",
+            "header": [],
+            "description": "\n\nPOST /responses\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": \"{{prompt}}\",\n  \"stream\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"response_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Background",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/responses",
+            "header": [],
+            "description": "\n\nPOST /responses\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": \"{{prompt}}\",\n  \"background\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"response_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Continue response",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/responses",
+            "header": [],
+            "description": "\n\nPOST /responses\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": \"{{prompt}}\",\n  \"previous_response_id\": \"{{response_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"response_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Web search",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/responses",
+            "header": [],
+            "description": "\n\nPOST /responses\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": \"{{prompt}}\",\n  \"tools\": [\n    {\n      \"type\": \"web_search\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"response_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Function calling",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/responses",
+            "header": [],
+            "description": "\n\nPOST /responses\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": \"{{prompt}}\",\n  \"tools\": [\n    {\n      \"type\": \"function\",\n      \"name\": \"lookup_order\",\n      \"description\": \"Look up a synthetic order\",\n      \"parameters\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"order_id\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"order_id\"\n        ],\n        \"additionalProperties\": false\n      },\n      \"strict\": true\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"response_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Structured output",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/responses",
+            "header": [],
+            "description": "\n\nPOST /responses\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": \"{{prompt}}\",\n  \"text\": {\n    \"format\": {\n      \"type\": \"json_schema\",\n      \"name\": \"answer\",\n      \"strict\": true,\n      \"schema\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"answer\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"answer\"\n        ],\n        \"additionalProperties\": false\n      }\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"response_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /responses/{{response_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/responses/{{response_id}}",
+            "header": [],
+            "description": "\n\nGET /responses/{{response_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /responses/{{response_id}}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/responses/{{response_id}}",
+            "header": [],
+            "description": "\n\nDELETE /responses/{{response_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /responses/{{response_id}}/input_items",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/responses/{{response_id}}/input_items",
+            "header": [],
+            "description": "\n\nGET /responses/{{response_id}}/input_items\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /responses/{{response_id}}/cancel",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/responses/{{response_id}}/cancel",
+            "header": [],
+            "description": "\n\nPOST /responses/{{response_id}}/cancel\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /responses/input_tokens",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/responses/input_tokens",
+            "header": [],
+            "description": "\n\nPOST /responses/input_tokens\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": \"{{prompt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /responses/compact",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/responses/compact",
+            "header": [],
+            "description": "\n\nPOST /responses/compact\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"input\": \"{{prompt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 Conversations",
+      "item": [
+        {
+          "name": "POST /conversations",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/conversations",
+            "header": [],
+            "description": "\n\nPOST /conversations\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"conversation_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /conversations/{{conversation_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/conversations/{{conversation_id}}",
+            "header": [],
+            "description": "\n\nGET /conversations/{{conversation_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /conversations/{{conversation_id}}",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/conversations/{{conversation_id}}",
+            "header": [],
+            "description": "\n\nPOST /conversations/{{conversation_id}}\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"metadata\": {\n    \"source\": \"postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /conversations/{{conversation_id}}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/conversations/{{conversation_id}}",
+            "header": [],
+            "description": "\n\nDELETE /conversations/{{conversation_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /conversations/{{conversation_id}}/items",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/conversations/{{conversation_id}}/items",
+            "header": [],
+            "description": "\n\nPOST /conversations/{{conversation_id}}/items\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"type\": \"message\",\n      \"role\": \"user\",\n      \"content\": \"{{prompt}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"item_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /conversations/{{conversation_id}}/items",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/conversations/{{conversation_id}}/items",
+            "header": [],
+            "description": "\n\nGET /conversations/{{conversation_id}}/items\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /conversations/{{conversation_id}}/items/{{item_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/conversations/{{conversation_id}}/items/{{item_id}}",
+            "header": [],
+            "description": "\n\nGET /conversations/{{conversation_id}}/items/{{item_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /conversations/{{conversation_id}}/items/{{item_id}}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/conversations/{{conversation_id}}/items/{{item_id}}",
+            "header": [],
+            "description": "\n\nDELETE /conversations/{{conversation_id}}/items/{{item_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 Chat completions",
+      "item": [
+        {
+          "name": "POST /chat/completions",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/chat/completions",
+            "header": [],
+            "description": "\n\nPOST /chat/completions\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"{{prompt}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"chat_completion_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /chat/completions",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/chat/completions",
+            "header": [],
+            "description": "\n\nGET /chat/completions\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /chat/completions/{{chat_completion_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/chat/completions/{{chat_completion_id}}",
+            "header": [],
+            "description": "\n\nGET /chat/completions/{{chat_completion_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /chat/completions/{{chat_completion_id}}",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/chat/completions/{{chat_completion_id}}",
+            "header": [],
+            "description": "\n\nPOST /chat/completions/{{chat_completion_id}}\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"metadata\": {\n    \"source\": \"postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /chat/completions/{{chat_completion_id}}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/chat/completions/{{chat_completion_id}}",
+            "header": [],
+            "description": "\n\nDELETE /chat/completions/{{chat_completion_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /chat/completions/{{chat_completion_id}}/messages",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/chat/completions/{{chat_completion_id}}/messages",
+            "header": [],
+            "description": "\n\nGET /chat/completions/{{chat_completion_id}}/messages\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 Embeddings",
+      "item": [
+        {
+          "name": "POST /embeddings",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/embeddings",
+            "header": [],
+            "description": "\n\nPOST /embeddings\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{embedding_model}}\",\n  \"input\": \"{{prompt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 Images",
+      "item": [
+        {
+          "name": "POST /images/generations",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/images/generations",
+            "header": [],
+            "description": "\n\nPOST /images/generations\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{image_model}}\",\n  \"prompt\": \"A simple blue circle on white background\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /images/edits",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/images/edits",
+            "header": [],
+            "description": "\n\nPOST /images/edits\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "model",
+                  "type": "text",
+                  "value": "{{image_model}}"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": null
+                },
+                {
+                  "key": "prompt",
+                  "type": "text",
+                  "value": "Make the background white"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /images/variations",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/images/variations",
+            "header": [],
+            "description": "\n\nPOST /images/variations\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "model",
+                  "type": "text",
+                  "value": "dall-e-2"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": null
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06 Audio",
+      "item": [
+        {
+          "name": "POST /audio/speech",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/audio/speech",
+            "header": [],
+            "description": "\n\nPOST /audio/speech\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{speech_model}}\",\n  \"input\": \"{{prompt}}\",\n  \"voice\": \"alloy\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /audio/transcriptions",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/audio/transcriptions",
+            "header": [],
+            "description": "\n\nPOST /audio/transcriptions\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "model",
+                  "type": "text",
+                  "value": "{{transcription_model}}"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": null
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /audio/translations",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/audio/translations",
+            "header": [],
+            "description": "\n\nPOST /audio/translations\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "model",
+                  "type": "text",
+                  "value": "whisper-1"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": null
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07 Moderation",
+      "item": [
+        {
+          "name": "POST /moderations",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/moderations",
+            "header": [],
+            "description": "\n\nPOST /moderations\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{moderation_model}}\",\n  \"input\": \"{{prompt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "08 Files",
+      "item": [
+        {
+          "name": "GET /files",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/files",
+            "header": [],
+            "description": "\n\nGET /files\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /files/{{file_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/files/{{file_id}}",
+            "header": [],
+            "description": "\n\nGET /files/{{file_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /files/{{file_id}}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/files/{{file_id}}",
+            "header": [],
+            "description": "\n\nDELETE /files/{{file_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /files",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/files",
+            "header": [],
+            "description": "\n\nPOST /files\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": null
+                },
+                {
+                  "key": "purpose",
+                  "type": "text",
+                  "value": "batch"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"file_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /files/{{file_id}}/content",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/files/{{file_id}}/content",
+            "header": [],
+            "description": "\n\nGET /files/{{file_id}}/content\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "09 Vector stores",
+      "item": [
+        {
+          "name": "POST /vector_stores",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/vector_stores",
+            "header": [],
+            "description": "\n\nPOST /vector_stores\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman sandbox\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"vector_store_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /vector_stores",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/vector_stores",
+            "header": [],
+            "description": "\n\nGET /vector_stores\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /vector_stores/{{vector_store_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/vector_stores/{{vector_store_id}}",
+            "header": [],
+            "description": "\n\nGET /vector_stores/{{vector_store_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /vector_stores/{{vector_store_id}}",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/vector_stores/{{vector_store_id}}",
+            "header": [],
+            "description": "\n\nPOST /vector_stores/{{vector_store_id}}\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman sandbox updated\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /vector_stores/{{vector_store_id}}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/vector_stores/{{vector_store_id}}",
+            "header": [],
+            "description": "\n\nDELETE /vector_stores/{{vector_store_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /vector_stores/{{vector_store_id}}/files",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/vector_stores/{{vector_store_id}}/files",
+            "header": [],
+            "description": "\n\nPOST /vector_stores/{{vector_store_id}}/files\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file_id\": \"{{file_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"file_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /vector_stores/{{vector_store_id}}/files",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/vector_stores/{{vector_store_id}}/files",
+            "header": [],
+            "description": "\n\nGET /vector_stores/{{vector_store_id}}/files\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /vector_stores/{{vector_store_id}}/files/{{file_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/vector_stores/{{vector_store_id}}/files/{{file_id}}",
+            "header": [],
+            "description": "\n\nGET /vector_stores/{{vector_store_id}}/files/{{file_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /vector_stores/{{vector_store_id}}/files/{{file_id}}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/vector_stores/{{vector_store_id}}/files/{{file_id}}",
+            "header": [],
+            "description": "\n\nDELETE /vector_stores/{{vector_store_id}}/files/{{file_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /vector_stores/{{vector_store_id}}/search",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/vector_stores/{{vector_store_id}}/search",
+            "header": [],
+            "description": "\n\nPOST /vector_stores/{{vector_store_id}}/search\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"{{prompt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /vector_stores/{{vector_store_id}}/files/{{file_id}}/content",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/vector_stores/{{vector_store_id}}/files/{{file_id}}/content",
+            "header": [],
+            "description": "\n\nGET /vector_stores/{{vector_store_id}}/files/{{file_id}}/content\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /vector_stores/{{vector_store_id}}/file_batches",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/vector_stores/{{vector_store_id}}/file_batches",
+            "header": [],
+            "description": "\n\nPOST /vector_stores/{{vector_store_id}}/file_batches\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file_ids\": [\n    \"{{file_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"vector_batch_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /vector_stores/{{vector_store_id}}/file_batches/{{vector_batch_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/vector_stores/{{vector_store_id}}/file_batches/{{vector_batch_id}}",
+            "header": [],
+            "description": "\n\nGET /vector_stores/{{vector_store_id}}/file_batches/{{vector_batch_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /vector_stores/{{vector_store_id}}/file_batches/{{vector_batch_id}}/files",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/vector_stores/{{vector_store_id}}/file_batches/{{vector_batch_id}}/files",
+            "header": [],
+            "description": "\n\nGET /vector_stores/{{vector_store_id}}/file_batches/{{vector_batch_id}}/files\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /vector_stores/{{vector_store_id}}/file_batches/{{vector_batch_id}}/cancel",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/vector_stores/{{vector_store_id}}/file_batches/{{vector_batch_id}}/cancel",
+            "header": [],
+            "description": "\n\nPOST /vector_stores/{{vector_store_id}}/file_batches/{{vector_batch_id}}/cancel\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10 Batches",
+      "item": [
+        {
+          "name": "POST /batches",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/batches",
+            "header": [],
+            "description": "\n\nPOST /batches\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"input_file_id\": \"{{file_id}}\",\n  \"endpoint\": \"/v1/responses\",\n  \"completion_window\": \"24h\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"batch_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /batches",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/batches",
+            "header": [],
+            "description": "\n\nGET /batches\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /batches/{{batch_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/batches/{{batch_id}}",
+            "header": [],
+            "description": "\n\nGET /batches/{{batch_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /batches/{{batch_id}}/cancel",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/batches/{{batch_id}}/cancel",
+            "header": [],
+            "description": "\n\nPOST /batches/{{batch_id}}/cancel\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "11 Fine tuning",
+      "item": [
+        {
+          "name": "POST /fine_tuning/jobs",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/fine_tuning/jobs",
+            "header": [],
+            "description": "\n\nPOST /fine_tuning/jobs\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{fine_tuning_model}}\",\n  \"training_file\": \"{{file_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"fine_tuning_job_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /fine_tuning/jobs",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/fine_tuning/jobs",
+            "header": [],
+            "description": "\n\nGET /fine_tuning/jobs\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /fine_tuning/jobs/{{fine_tuning_job_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/fine_tuning/jobs/{{fine_tuning_job_id}}",
+            "header": [],
+            "description": "\n\nGET /fine_tuning/jobs/{{fine_tuning_job_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /fine_tuning/jobs/{{fine_tuning_job_id}}/events",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/fine_tuning/jobs/{{fine_tuning_job_id}}/events",
+            "header": [],
+            "description": "\n\nGET /fine_tuning/jobs/{{fine_tuning_job_id}}/events\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /fine_tuning/jobs/{{fine_tuning_job_id}}/checkpoints",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/fine_tuning/jobs/{{fine_tuning_job_id}}/checkpoints",
+            "header": [],
+            "description": "\n\nGET /fine_tuning/jobs/{{fine_tuning_job_id}}/checkpoints\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /fine_tuning/jobs/{{fine_tuning_job_id}}/cancel",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/fine_tuning/jobs/{{fine_tuning_job_id}}/cancel",
+            "header": [],
+            "description": "\n\nPOST /fine_tuning/jobs/{{fine_tuning_job_id}}/cancel\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /fine_tuning/jobs/{{fine_tuning_job_id}}/pause",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/fine_tuning/jobs/{{fine_tuning_job_id}}/pause",
+            "header": [],
+            "description": "\n\nPOST /fine_tuning/jobs/{{fine_tuning_job_id}}/pause\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /fine_tuning/jobs/{{fine_tuning_job_id}}/resume",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/fine_tuning/jobs/{{fine_tuning_job_id}}/resume",
+            "header": [],
+            "description": "\n\nPOST /fine_tuning/jobs/{{fine_tuning_job_id}}/resume\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "12 Models",
+      "item": [
+        {
+          "name": "GET /models",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/models",
+            "header": [],
+            "description": "\n\nGET /models\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /models/{{model_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/models/{{model_id}}",
+            "header": [],
+            "description": "\n\nGET /models/{{model_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /models/{{model_id}}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/models/{{model_id}}",
+            "header": [],
+            "description": "\n\nDELETE /models/{{model_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "13 Evals",
+      "item": [
+        {
+          "name": "GET /evals",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/evals",
+            "header": [],
+            "description": "\n\nGET /evals\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /evals/{{eval_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/evals/{{eval_id}}",
+            "header": [],
+            "description": "\n\nGET /evals/{{eval_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /evals/{{eval_id}}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/evals/{{eval_id}}",
+            "header": [],
+            "description": "\n\nDELETE /evals/{{eval_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /evals/{{eval_id}}/runs",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/evals/{{eval_id}}/runs",
+            "header": [],
+            "description": "\n\nGET /evals/{{eval_id}}/runs\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /evals/{{eval_id}}/runs/{{run_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/evals/{{eval_id}}/runs/{{run_id}}",
+            "header": [],
+            "description": "\n\nGET /evals/{{eval_id}}/runs/{{run_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /evals/{{eval_id}}/runs/{{run_id}}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/evals/{{eval_id}}/runs/{{run_id}}",
+            "header": [],
+            "description": "\n\nDELETE /evals/{{eval_id}}/runs/{{run_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /evals/{{eval_id}}/runs/{{run_id}}/output_items",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/evals/{{eval_id}}/runs/{{run_id}}/output_items",
+            "header": [],
+            "description": "\n\nGET /evals/{{eval_id}}/runs/{{run_id}}/output_items\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /evals/{{eval_id}}/runs/{{run_id}}/output_items/{{output_item_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/evals/{{eval_id}}/runs/{{run_id}}/output_items/{{output_item_id}}",
+            "header": [],
+            "description": "\n\nGET /evals/{{eval_id}}/runs/{{run_id}}/output_items/{{output_item_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "14 Containers",
+      "item": [
+        {
+          "name": "POST /containers",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/containers",
+            "header": [],
+            "description": "\n\nPOST /containers\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"postman-sandbox\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"container_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /containers",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/containers",
+            "header": [],
+            "description": "\n\nGET /containers\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /containers/{{container_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/containers/{{container_id}}",
+            "header": [],
+            "description": "\n\nGET /containers/{{container_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /containers/{{container_id}}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/containers/{{container_id}}",
+            "header": [],
+            "description": "\n\nDELETE /containers/{{container_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /containers/{{container_id}}/files",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/containers/{{container_id}}/files",
+            "header": [],
+            "description": "\n\nPOST /containers/{{container_id}}/files\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file_id\": \"{{file_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) { try { const x=pm.response.json(); if (x.id) pm.environment.set(\"container_file_id\", x.id); } catch(e) {} }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /containers/{{container_id}}/files",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/containers/{{container_id}}/files",
+            "header": [],
+            "description": "\n\nGET /containers/{{container_id}}/files\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /containers/{{container_id}}/files/{{container_file_id}}",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/containers/{{container_id}}/files/{{container_file_id}}",
+            "header": [],
+            "description": "\n\nGET /containers/{{container_id}}/files/{{container_file_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /containers/{{container_id}}/files/{{container_file_id}}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/containers/{{container_id}}/files/{{container_file_id}}",
+            "header": [],
+            "description": "\n\nDELETE /containers/{{container_id}}/files/{{container_file_id}}\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /containers/{{container_id}}/files/{{container_file_id}}/content",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/containers/{{container_id}}/files/{{container_file_id}}/content",
+            "header": [],
+            "description": "\n\nGET /containers/{{container_id}}/files/{{container_file_id}}/content\nReference: https://developers.openai.com/api/reference/overview"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "15 Realtime",
+      "item": [
+        {
+          "name": "POST /realtime/client_secrets",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/realtime/client_secrets",
+            "header": [],
+            "description": "\n\nPOST /realtime/client_secrets\nReference: https://developers.openai.com/api/reference/overview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session\": {\n    \"type\": \"realtime\",\n    \"model\": \"gpt-realtime\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "90 Administration",
+      "item": [
+        {
+          "name": "GET /organization/projects",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/organization/projects",
+            "header": [],
+            "description": "\n\nGET /organization/projects\nReference: https://developers.openai.com/api/reference/overview",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_api_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_admin') !== 'true' || !pm.variables.get('admin_api_key')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /organization/users",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/organization/users",
+            "header": [],
+            "description": "\n\nGET /organization/users\nReference: https://developers.openai.com/api/reference/overview",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_api_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_admin') !== 'true' || !pm.variables.get('admin_api_key')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /organization/invites",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/organization/invites",
+            "header": [],
+            "description": "\n\nGET /organization/invites\nReference: https://developers.openai.com/api/reference/overview",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_api_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_admin') !== 'true' || !pm.variables.get('admin_api_key')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /organization/admin_api_keys",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/organization/admin_api_keys",
+            "header": [],
+            "description": "\n\nGET /organization/admin_api_keys\nReference: https://developers.openai.com/api/reference/overview",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_api_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_admin') !== 'true' || !pm.variables.get('admin_api_key')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /organization/audit_logs",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/organization/audit_logs",
+            "header": [],
+            "description": "\n\nGET /organization/audit_logs\nReference: https://developers.openai.com/api/reference/overview",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_api_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_admin') !== 'true' || !pm.variables.get('admin_api_key')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /organization/usage/completions",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/organization/usage/completions?start_time={{start_time}}",
+            "header": [],
+            "description": "\n\nGET /organization/usage/completions\nReference: https://developers.openai.com/api/reference/overview",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_api_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_admin') !== 'true' || !pm.variables.get('admin_api_key')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /organization/usage/embeddings",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/organization/usage/embeddings?start_time={{start_time}}",
+            "header": [],
+            "description": "\n\nGET /organization/usage/embeddings\nReference: https://developers.openai.com/api/reference/overview",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_api_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_admin') !== 'true' || !pm.variables.get('admin_api_key')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /organization/usage/images",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/organization/usage/images?start_time={{start_time}}",
+            "header": [],
+            "description": "\n\nGET /organization/usage/images\nReference: https://developers.openai.com/api/reference/overview",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_api_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_admin') !== 'true' || !pm.variables.get('admin_api_key')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /organization/usage/audio_speeches",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/organization/usage/audio_speeches?start_time={{start_time}}",
+            "header": [],
+            "description": "\n\nGET /organization/usage/audio_speeches\nReference: https://developers.openai.com/api/reference/overview",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_api_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_admin') !== 'true' || !pm.variables.get('admin_api_key')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /organization/usage/audio_transcriptions",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/organization/usage/audio_transcriptions?start_time={{start_time}}",
+            "header": [],
+            "description": "\n\nGET /organization/usage/audio_transcriptions\nReference: https://developers.openai.com/api/reference/overview",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_api_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_admin') !== 'true' || !pm.variables.get('admin_api_key')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /organization/usage/moderations",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/organization/usage/moderations?start_time={{start_time}}",
+            "header": [],
+            "description": "\n\nGET /organization/usage/moderations\nReference: https://developers.openai.com/api/reference/overview",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_api_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_admin') !== 'true' || !pm.variables.get('admin_api_key')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /organization/usage/vector_stores",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/organization/usage/vector_stores?start_time={{start_time}}",
+            "header": [],
+            "description": "\n\nGET /organization/usage/vector_stores\nReference: https://developers.openai.com/api/reference/overview",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_api_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_admin') !== 'true' || !pm.variables.get('admin_api_key')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /organization/usage/code_interpreter_sessions",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/organization/usage/code_interpreter_sessions?start_time={{start_time}}",
+            "header": [],
+            "description": "\n\nGET /organization/usage/code_interpreter_sessions\nReference: https://developers.openai.com/api/reference/overview",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_api_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_admin') !== 'true' || !pm.variables.get('admin_api_key')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /organization/costs",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/organization/costs?start_time={{start_time}}",
+            "header": [],
+            "description": "\n\nGET /organization/costs\nReference: https://developers.openai.com/api/reference/overview",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_api_key}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allow_admin') !== 'true' || !pm.variables.get('admin_api_key')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

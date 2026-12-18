@@ -1,0 +1,5 @@
+.env
+*.local.json
+*.secret.json
+__pycache__/
+node_modules/

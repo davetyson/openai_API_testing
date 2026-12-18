@@ -1,0 +1,16 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Postman environments
+*.postman_environment.json
+
+# Local logs
+*.log
+
+# Dependencies
+node_modules/
+
+# macOS
+.DS_Store
