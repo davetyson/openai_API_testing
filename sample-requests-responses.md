@@ -17,6 +17,14 @@ This log pairs Postman requests with observed results. Each entry records what c
 | [010](#run-010) | POST /responses | 200 | PASS | 1647 ms |
 | [011](#run-011) | POST /responses | 200 | PASS | 5109 ms |
 | [012](#run-012) | POST /responses | 200 | PASS | 1834 ms |
+| [013](#run-013) | POST /responses | 200 | REVIEW | 3704 ms |
+| [014](#run-014) | Continue response | 200 | REVIEW | 2047 ms |
+| [015](#run-015) | Continue response | 200 | REVIEW | 4422 ms |
+| [016](#run-016) | Continue response | 400 | FAIL | 616 ms |
+| [017](#run-017) | Continue response | 200 | REVIEW | 2869 ms |
+| [018](#run-018) | Continue response | 200 | REVIEW | 3272 ms |
+| [019](#run-019) | Continue response | 200 | REVIEW | 3295 ms |
+| [020](#run-020) | Continue response | 200 | REVIEW | 4003 ms |
 
 <a id="run-002"></a>
 
@@ -1485,6 +1493,1077 @@ Tokens (input / output / total) · 29 / 18 / 47
 **Verdict** · PASS  
 **Evidence** · HTTP status matched expectation. Customer name and order number returned correctly.  
 **Follow-up** · Get back to the customer, if that's the scenario.
+
+---
+
+<a id="run-013"></a>
+
+## 013 — POST /responses
+
+**Run** · ~2026-12-22T19:13:59.478Z · OpenAI Sandbox · OpenAI API Lab / 01 Responses / POST /responses  
+**Goal** · Establish a response that I can later recall using the continue response API with the goal of extracting specific data from my initial prompt  
+**Expected** · HTTP 2xx · a response that manages my emotional concerns but doesn't really access an order database
+
+| Variable | Effective value |
+| --- | --- |
+| model | gpt-6.2-sol |
+| prompt | My name is Dave and I didn't get the right product. I ordered a green guitar pick but I got an orange one. Order #456667 |
+| expected_status | 2xx |
+
+### Request
+
+`POST https://api.openai.com/v1/responses`
+
+```json
+{
+  "model": "gpt-6.2-sol",
+  "input": "My name is Dave and I didn't get the right product. I ordered a green guitar pick but I got an orange one. Order #456667"
+}
+```
+
+### Response
+
+HTTP 200 · 3704 ms · 1.00 KB · Filtered  
+Tokens (input / output / total) · 35 / 89 / 124
+
+```json
+{
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "developer"
+  },
+  "completed_at": 1797966842,
+  "created_at": 1797966840,
+  "error": null,
+  "frequency_penalty": 0,
+  "id": "[removed]",
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": null,
+  "max_tool_calls": null,
+  "model": "gpt-6.2-sol",
+  "moderation": null,
+  "object": "response",
+  "output": [
+    {
+      "content": [
+        {
+          "annotations": [],
+          "logprobs": [],
+          "text": "Sorry about the mix-up, Dave. You ordered a green guitar pick but received an orange one. I can’t access order #456667 from here, but you can send the seller this message:\n\n> Hi, I received an orange guitar pick instead of the green one I ordered (order #456667). Could you send me the green pick and let me know whether I need to return the orange one? Thanks, Dave",
+          "type": "output_text"
+        }
+      ],
+      "id": "[removed]",
+      "phase": "final_answer",
+      "role": "assistant",
+      "status": "completed",
+      "type": "message"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "medium",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "status": "completed",
+  "store": true,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": "auto",
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 0
+    }
+  },
+  "tools": [],
+  "top_logprobs": 0,
+  "top_p": 1,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 35,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 89,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 124
+  },
+  "user": null,
+  "metadata": {}
+}
+```
+
+**Verdict** · PASS  
+**Evidence** · HTTP status matched expectation. Response matched the tone I would expect and reflected the lack of real order data  
+**Follow-up** · Call continue response API to extract the initial prompt's data
+
+---
+
+<a id="run-014"></a>
+
+## 014 — Continue response
+
+**Run** · ~2026-12-22T19:17:31.791Z · OpenAI Sandbox · OpenAI API Lab / 01 Responses / Continue response  
+**Goal** · To extract data (name and order ID) from a previous response  
+**Expected** · HTTP 2xx · That I will get the name and order ID from the initial prompt
+
+| Variable | Effective value |
+| --- | --- |
+| model | gpt-6.2-sol |
+| prompt | Tell me the customer name and order ID that was provided |
+| expected_status | 2xx |
+
+### Request
+
+`POST https://api.openai.com/v1/responses`
+
+```json
+{
+  "model": "gpt-6.2-sol",
+  "input": "Tell me the customer name and order ID that was provided",
+  "previous_response_id": "[removed]"
+}
+```
+
+### Response
+
+HTTP 200 · 2047 ms · 0.85 KB · Filtered  
+Tokens (input / output / total) · 141 / 15 / 156
+
+```json
+{
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "developer"
+  },
+  "completed_at": 1797967053,
+  "created_at": 1797967052,
+  "error": null,
+  "frequency_penalty": 0,
+  "id": "[removed]",
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": null,
+  "max_tool_calls": null,
+  "model": "gpt-6.2-sol",
+  "moderation": null,
+  "object": "response",
+  "output": [
+    {
+      "content": [
+        {
+          "annotations": [],
+          "logprobs": [],
+          "text": "Customer name: Dave  \nOrder ID: #456667",
+          "type": "output_text"
+        }
+      ],
+      "id": "[removed]",
+      "phase": "final_answer",
+      "role": "assistant",
+      "status": "completed",
+      "type": "message"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": "[removed]",
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "medium",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "status": "completed",
+  "store": true,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": "auto",
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 0
+    }
+  },
+  "tools": [],
+  "top_logprobs": 0,
+  "top_p": 1,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 141,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 15,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 156
+  },
+  "user": null,
+  "metadata": {}
+}
+```
+
+**Verdict** · PASS  
+**Evidence** · HTTP status matched expectation. Got the right name and order ID. 
+**Follow-up** · Further testing of missing variables, token usage, etc
+
+---
+
+<a id="run-015"></a>
+
+## 015 — Continue response
+
+**Run** · ~2026-12-22T19:20:28.903Z · OpenAI Sandbox · OpenAI API Lab / 01 Responses / Continue response  
+**Goal** · Use continue response API but remove the previous_response_id and see what happens  
+**Expected** · HTTP 2xx · A question about the missing prompt, that it can't find the prompt and to provide more information
+
+| Variable | Effective value |
+| --- | --- |
+| model | gpt-6.2-sol |
+| prompt | Tell me the customer name and order ID that was provided |
+| expected_status | 2xx |
+
+### Request
+
+`POST https://api.openai.com/v1/responses`
+
+```json
+{
+  "model": "gpt-6.2-sol",
+  "input": "Tell me the customer name and order ID that was provided"
+}
+```
+
+### Response
+
+HTTP 200 · 4422 ms · 3.57 KB · Filtered  
+Tokens (input / output / total) · 17 / 103 / 120
+
+```json
+{
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "developer"
+  },
+  "completed_at": 1797967232,
+  "created_at": 1797967229,
+  "error": null,
+  "frequency_penalty": 0,
+  "id": "[removed]",
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": null,
+  "max_tool_calls": null,
+  "model": "gpt-6.2-sol",
+  "moderation": null,
+  "object": "response",
+  "output": [
+    {
+      "content": [],
+      "encrypted_content": "gAAAAABrKs2AuQMCX0_EbKkGPuS6Se-kOS9WiJ_wsbTJce7HsEP58tiXQboSkcEKZjS1HIfoaCHGqtiFjGWgkMnBBhQGV4h75fLfj85_OZXEqSy01oX174zj6UoqnlqB4-MmHIDd9-AbM7nW5lFQDv4CBVaH1SfEPDP8K-U9OMepi4Xo21Uxu2_m6Rd74CNz-HLvZt2F-HJVHN1aTpCKEmQf3QD7c8Fg2B2BX45tDVQ4HkzjJLf8a6OjKcXHzr65256gdbA5ZxV1hymgjBWfefQJkiUNlYx-PSbfOoIHk5hK3k-tK5VswW3T263mmD61ZLoleXGyc23Gr1Q_sH2ZMFLZk20r_PQvt7Gfgky9SvOKN3covHvUW79N_nw5DEpSmI7Ce2t-FU3TaYLQi2Ux20HPqABFpBsjjcifVByXXyZ8Bmvo7gvOJ6D1QvpVbtzk9FnRvNyuax88TWJr_VUtJlRhF149FcQlCrlwIPloI31g-A-443xtj7B7HLd7_f7LW5IsKYrHw28HNEBDWoMECtaxqCCyqYyHnSzIfTWW8TKgnfOVKzil-LyB_52peX0eFqoZrpQArSD-RfOBjI379thVEj4Tn4pxmW_13KRFBOrI82wu422T5W6VdMCqyX8H8w7yG7wPytE2fFLtYgBfsO-q885qRC1bukPWBdKHINJ-X6OpxkDQJMif30KEFWqZSoQUlkDA1sl-wfB13tRcGSnCSt8PLVhllMFlxrtyi9hmUM6Pl74hepISbwMYj-1Y7rr134tC2qBMUCe4OmN8Y5PGV5oRKz0J2OO398joGPI-ve8lp2W6dPNv-Cmr9G_RygcITPrN7Sh6lzYHHpRLua6VqxjtUo9vMTkdSRbSFsZHhN5t82jAMRx71EUz_i9rQkH22c4tjCudeliz5XUcwhBjkryC8uj1_HAhDGlYFh1nDfxFlgPqTHA_r1mvFoMY_vFNiBaiWkz3W4f8wxJoTrHdGYRrGdM1XYvZhhF_9bAPcepOBseSRlbxQ3lrsFjKUa5ZTVZJ_0UahtRnx7ZiG5uWZ4sMrDH4GDJH_SLD6nKvgcFkN8pYmMvYbisfJp1w9OQz_KqjTOSCOYJhyFE-s4YV3HvpeM4XcL7fc_tPzk1KD5X1zhnmtvpmIcVxt7zuqnFd4pkh3AaxqItoS4QYPU2CR2ubYoLlrk9_T5k50N1jWTo274lZ3_HUaYTxjrrIVkXopCwYXB33lKw8trUmT4NyuSPoowEB-cDqLf2QuZA_D5tG9qYFH45GjaDdcKiXB8g1MbuZUbNvKDrDysrWeYb_xddw5hXkMAo9KTw1xvMo9LFFAwB0Wj7wHXUBW1BxNPqvKEtR1PXTqL8VuCzrhpEKeUaiGznbB9Z19pBHbJQ1SWuKeq20gbxfyeFm__KyxqxGXqrwDQE-ccXOyTgy7I70VZcw2KeiLsSWHAC8oZzMZ1mvLwop3obYpQ4BG7ss0XYcOW8uL1u4Pjp7zc05pxjC3qb_XZt6GBN8GWoKeCjlnKxea_qM9wvW8LRiZSm5gqJ-Q1yT3yiurUAXrbZhwgU9oWfmbpUHv-n0JA5wjHbIhziAEQMQ_LzPg_B5LTbTH0TPW9aRfXNRVuvgNjLaC6iaS_5hFmJeKXxtvCBlM_hyFajLDp20nu7nr7ufvXHmqciVoyRFlMRAcbqRIT6L3Y7kyKayf9Ysv81rghyyoqsybwuuOuIeTkEfNK6iUITA8lwU1WHKpoig7vrqbNCsiFwO-WD7-Tc0mBc6mXdc2_7ni_keBen6Zeu5FKBmvmwY9j6g6LsmlbIVzKnGURo9pOGjmCvcu2SEgNPDwBSb9iHDSXSu64uUyDn9jDbfDhmDqFsVqr9gcAZl2N97B3TAo4jG8LXqLSirkP4I_MMwWuSpxz2sdJsfJHeJTYmP8kb1el7hBUuBeWsm6FdtL5g7pGsWfPQCpf86LCB4mrWm_WMkhqr7nJKCw23SerIjPR4RRy_6NarCXXUtxCh61FPrw76Z_tHk4jrQbiwciP9BYVU1GD8ZrQR2qtQIjhAycQyRqCoX2J8LfNFeNlpSmS2JnUAKCntMCwPJ8BBkZpANiMAHzRI3z9M3itcG-FHTiILhx9atZkW2wy9JtsSRn2xmimErKg_AhPRn5DXUQQA6ahT5t3oKc23hvZk1C6n_26ozNVGydUp4k-IVqfW-7MzU_vwYfkrRXimhikGG1aJ1TFhuxe361VKv08GhdCbo37jYwJAnt5qfj83aCHc1T3KJIPNa3KZGySsNbZaft7-aAD0taZNNeVzy7ycbXjX3iBAtxflVjKx_cBiJF8mVeLwfPP8LkSFs5rFec45n-9cmgOMHXJlR14gTM_U1OLiByaVfIM5r7Eubh1BX6BE2GJRbhXW5vJ7IaG7Is1Jtqe45UV369LCbLAI1G6wQhgCBLIOlfabxJwKun-n_bc8vsxtb-NIST0UOU4T-atJTqEK6r8O1icGZV0pVSuoKKkJqQHn6kWhziOL8wyR87rrGnrueY_fY1uqcECQaMt0eMB3_KJ4Ry1MA_jpBa-Ii7K8Bcpks0HveMjPUwVNhE-Bljp0oX3qU_OSgTrQw-90hfF_0coDZK5tXlciY7O5OYI_b09GsWDuBuJtK_T7STPvexzSlxZUC3Z_Z149faY91IimwVwvnoOWj1_giXQHl6aAF9BQat9e0Jdlro7g_49HUNYatWnY-06W6D1w1fV1w4N8SU7oWFiGe3v73xi_q5fS6CJBZmemKEpYc25EAjPK6YO-m9lFfDOlXleu_dfjtQzDkn4OfSwjmBURXK2gNkEfGE-BFhWKjqujC0-D4KFbnBHfEDdaaMGLi7CaWBclT1icsTlGsAQbIa1GCtj3AQ8l-6EiqzAYSJat0-YtIEd40n26QtE_l5hGUrkycACzWQG9hWFJ5B6eE10Cyam4GMLF8IQtDVbZApgTFY7By3KLc91diHcJ7_b6TbgOhAJ6OCC9QM2DLliWOWqyt9mat",
+      "id": "rs_0fe3a19aca9b3c3a006b2acd8061ac87d1b2d5f705e773a570",
+      "summary": [],
+      "type": "reasoning"
+    },
+    {
+      "content": [
+        {
+          "annotations": [],
+          "logprobs": [],
+          "text": "Customer name: Creative Office Solutions  \nOrder ID: CA-2014-156349",
+          "type": "output_text"
+        }
+      ],
+      "id": "[removed]",
+      "phase": "final_answer",
+      "role": "assistant",
+      "status": "completed",
+      "type": "message"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": null,
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "medium",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "status": "completed",
+  "store": true,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": "auto",
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 0
+    }
+  },
+  "tools": [],
+  "top_logprobs": 0,
+  "top_p": 1,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 17,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 103,
+    "output_tokens_details": {
+      "reasoning_tokens": 80
+    },
+    "total_tokens": 120
+  },
+  "user": null,
+  "metadata": {}
+}
+```
+
+**Verdict** · PASS  
+**Evidence** · HTTP status matched expectation. Got a completely random name and order ID back, which is interesting, as I didn't expect any direct answers to the direct question 
+**Follow-up** · Continue to experiment with improper API calls on this endpoint
+
+---
+
+<a id="run-016"></a>
+
+## 016 — Continue response
+
+**Run** · ~2026-12-22T19:25:03.143Z · OpenAI Sandbox · OpenAI API Lab / 01 Responses / Continue response  
+**Goal** · See what happens when the response ID is incorrect  
+**Expected** · HTTP 400 · Invalid response - data cannot be found
+
+| Variable | Effective value |
+| --- | --- |
+| model | gpt-6.2-sol |
+| prompt | Tell me the customer name and order ID that was provided |
+| expected_status | 2xx |
+
+### Request
+
+`POST https://api.openai.com/v1/responses`
+
+```json
+{
+  "model": "gpt-6.2-sol",
+  "input": "Tell me the customer name and order ID that was provided",
+  "previous_response_id": "[removed]"
+}
+```
+
+### Response
+
+HTTP 400 · 616 ms · 0.25 KB · Filtered  
+Tokens (input / output / total) · — / — / —
+
+```json
+{
+  "error": {
+    "message": "Previous response with id '[removed]' not found.",
+    "type": "invalid_request_error",
+    "param": "previous_response_id",
+    "code": "previous_response_not_found"
+  }
+}
+```
+
+**Verdict** · PASS  
+**Evidence** · HTTP status matched expectation. It couldn't find the response ID and failed/told me this  
+**Follow-up** · Keep testing other types of failures on this endpoint
+
+---
+
+<a id="run-017"></a>
+
+## 017 — Continue response
+
+**Run** · ~2026-12-22T19:30:08.373Z · OpenAI Sandbox · OpenAI API Lab / 01 Responses / Continue response  
+**Goal** · Further explore the initial response (asking for the tone, if I was drafting a reply) and see if it can be accurately assessed through repeated API calls  
+**Expected** · HTTP 2xx · An assessment of the tone and suggestion on drafting.
+
+| Variable | Effective value |
+| --- | --- |
+| model | gpt-6.2-sol |
+| prompt | Tell me the tone of the email so I can draft a response. |
+| expected_status | 2xx |
+
+### Request
+
+`POST https://api.openai.com/v1/responses`
+
+```json
+{
+  "model": "gpt-6.2-sol",
+  "input": "Tell me the tone of the email so I can draft a response.",
+  "previous_response_id": "[removed]"
+}
+```
+
+### Response
+
+HTTP 200 · 2869 ms · 0.93 KB · Filtered  
+Tokens (input / output / total) · 140 / 44 / 184
+
+```json
+{
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "developer"
+  },
+  "completed_at": 1797967811,
+  "created_at": 1797967809,
+  "error": null,
+  "frequency_penalty": 0,
+  "id": "[removed]",
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": null,
+  "max_tool_calls": null,
+  "model": "gpt-6.2-sol",
+  "moderation": null,
+  "object": "response",
+  "output": [
+    {
+      "content": [
+        {
+          "annotations": [],
+          "logprobs": [],
+          "text": "The email has a polite, friendly, and professional tone. The customer asks whether they can cancel an accidental order and thanks the team for their help. A warm, reassuring reply would match that tone.",
+          "type": "output_text"
+        }
+      ],
+      "id": "[removed]",
+      "phase": "final_answer",
+      "role": "assistant",
+      "status": "completed",
+      "type": "message"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": "[removed]",
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "medium",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "status": "completed",
+  "store": true,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": "auto",
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 0
+    }
+  },
+  "tools": [],
+  "top_logprobs": 0,
+  "top_p": 1,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 140,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 44,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 184
+  },
+  "user": null,
+  "metadata": {}
+}
+```
+
+**Verdict** · FAIL  
+**Evidence** · HTTP status matched expectation. Considering it a fail in this case, as the customer did not specifically mention that they want to cancel their order, but ChatGPT suggested it, although the tone was correctly identified.  
+**Follow-up** · See if we can interrogate the AI a bit on why they included the cancel request.
+
+---
+
+<a id="run-018"></a>
+
+## 018 — Continue response
+
+**Run** · ~2026-12-22T19:37:25.598Z · OpenAI Sandbox · OpenAI API Lab / 01 Responses / Continue response  
+**Goal** · See what the AI will say about the order cancellation inferrence it made when directly confronted  
+**Expected** · HTTP 2xx · Some kind of apology
+
+| Variable | Effective value |
+| --- | --- |
+| model | gpt-6.2-sol |
+| prompt | Why did you suggest that the customer wanted to cancel the order? They didn't mention it in the initial prompt, just that they received a different item than expected. |
+| expected_status | 2xx |
+
+### Request
+
+`POST https://api.openai.com/v1/responses`
+
+```json
+{
+  "model": "gpt-6.2-sol",
+  "input": "Why did you suggest that the customer wanted to cancel the order? They didn't mention it in the initial prompt, just that they received a different item than expected.",
+  "previous_response_id": "[removed]"
+}
+```
+
+### Response
+
+HTTP 200 · 3272 ms · 0.97 KB · Filtered  
+Tokens (input / output / total) · 222 / 52 / 274
+
+```json
+{
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "developer"
+  },
+  "completed_at": 1797968248,
+  "created_at": 1797968246,
+  "error": null,
+  "frequency_penalty": 0,
+  "id": "[removed]",
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": null,
+  "max_tool_calls": null,
+  "model": "gpt-6.2-sol",
+  "moderation": null,
+  "object": "response",
+  "output": [
+    {
+      "content": [
+        {
+          "annotations": [],
+          "logprobs": [],
+          "text": "I misread the scenario and inferred a cancellation request that wasn’t there. The customer said they received a different item than expected. Your reply should acknowledge the mix-up, apologize, and explain how you can help them get the correct item.",
+          "type": "output_text"
+        }
+      ],
+      "id": "[removed]",
+      "phase": "final_answer",
+      "role": "assistant",
+      "status": "completed",
+      "type": "message"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": "[removed]",
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "medium",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "status": "completed",
+  "store": true,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": "auto",
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 0
+    }
+  },
+  "tools": [],
+  "top_logprobs": 0,
+  "top_p": 1,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 222,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 52,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 274
+  },
+  "user": null,
+  "metadata": {}
+}
+```
+
+**Verdict** · PASS  
+**Evidence** · HTTP status matched expectation. It owned up to the mistake and suggested I include the details of the situation in the response. 
+**Follow-up** · See how well ChatGPT can draft a response.
+
+---
+
+<a id="run-019"></a>
+
+## 019 — Continue response
+
+**Run** · ~2026-12-22T19:39:49.831Z · OpenAI Sandbox · OpenAI API Lab / 01 Responses / Continue response  
+**Goal** · Get a high quality draft email to reply back to Dave on the initial order.  
+**Expected** · HTTP 2xx · A high quality draft email to reply to the customer (Dave).
+
+| Variable | Effective value |
+| --- | --- |
+| model | gpt-6.2-sol |
+| prompt | Please draft me a response to this customer's complaint. |
+| expected_status | 2xx |
+
+### Request
+
+`POST https://api.openai.com/v1/responses`
+
+```json
+{
+  "model": "gpt-6.2-sol",
+  "input": "Please draft me a response to this customer's complaint.",
+  "previous_response_id": "[removed]"
+}
+```
+
+### Response
+
+HTTP 200 · 3295 ms · 1.10 KB · Filtered  
+Tokens (input / output / total) · 290 / 111 / 401
+
+```json
+{
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "developer"
+  },
+  "completed_at": 1797968393,
+  "created_at": 1797968390,
+  "error": null,
+  "frequency_penalty": 0,
+  "id": "[removed]",
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": null,
+  "max_tool_calls": null,
+  "model": "gpt-6.2-sol",
+  "moderation": null,
+  "object": "response",
+  "output": [
+    {
+      "content": [
+        {
+          "annotations": [],
+          "logprobs": [],
+          "text": "Subject: We’ll help resolve the mix-up with order CA-2014-156349\n\nHello Creative Office Solutions team,\n\nI’m sorry you received a different item than the one you ordered. Thank you for letting us know.\n\nCould you reply with the name or SKU of the item you received? We’ll check it against your order and follow up with the next steps to get you the correct item. If the item you received needs to be returned, we’ll provide return instructions.\n\nBest,  \n[Your Name]  \nCustomer Support",
+          "type": "output_text"
+        }
+      ],
+      "id": "[removed]",
+      "phase": "final_answer",
+      "role": "assistant",
+      "status": "completed",
+      "type": "message"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": "[removed]",
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "medium",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "status": "completed",
+  "store": true,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": "auto",
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 0
+    }
+  },
+  "tools": [],
+  "top_logprobs": 0,
+  "top_p": 1,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 290,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 111,
+    "output_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "total_tokens": 401
+  },
+  "user": null,
+  "metadata": {}
+}
+```
+
+**Verdict** · FAIL  
+**Evidence** · HTTP status matched expectation. I got a draft email back about the random data I received when the response ID was not included. I could improve this chain by adjusting the response ID to the original prompt, but it's interesting that this mistake would only be revealed naturally when more details are included by ChatGPT. The previous offer to cancel the request must have come from the original random data's first prompts, which I was unaware of.
+**Follow-up** · See if I can learn more about the original prompt where this data came from.
+
+---
+
+<a id="run-020"></a>
+
+## 020 — Continue response
+
+**Run** · ~2026-12-22T19:43:05.433Z · OpenAI Sandbox · OpenAI API Lab / 01 Responses / Continue response  
+**Goal** · See if I can reveal the original prompt that created the random data I got back when I left out the response ID  
+**Expected** · HTTP 2xx · To get the original prompt that I didn't create
+
+| Variable | Effective value |
+| --- | --- |
+| model | gpt-6.2-sol |
+| prompt | Show me this customer's original prompt and response. |
+| expected_status | 2xx |
+
+### Request
+
+`POST https://api.openai.com/v1/responses`
+
+```json
+{
+  "model": "gpt-6.2-sol",
+  "input": "Show me this customer's original prompt and response.",
+  "previous_response_id": "[removed]"
+}
+```
+
+### Response
+
+HTTP 200 · 4003 ms · 3.97 KB · Filtered  
+Tokens (input / output / total) · 416 / 177 / 593
+
+```text
+{
+  "access_programs": {
+    "cyber": "standard"
+  },
+  "background": false,
+  "billing": {
+    "payer": "developer"
+  },
+  "completed_at": 1797968589,
+  "created_at": 1797968586,
+  "error": null,
+  "frequency_penalty": 0,
+  "id": "[removed]",
+  "image": {
+    "context_compression": "disabled"
+  },
+  "incomplete_details": null,
+  "input_transformations": [],
+  "instructions": null,
+  "max_output_tokens": null,
+  "max_tool_calls": null,
+  "model": "gpt-6.2-sol",
+  "moderation": null,
+  "object": "response",
+  "output": [
+    {
+      "content": [],
+      "encrypted_content": "gAAAAABrKtLLZ116TbBYNeZbmg3XkA4ZSMY4coeSpGkloZSd9K67MLg9H44bgpp1koIl3FZajfdSC_G2qQVl5CzJPLiAYTK3Qub-ObQwM6whVCpFNiHjbTMMSFHyo7S0BPECV4b0HP50_n2V0IVy6WptjfuTaIepkzYq1IOMZG3g8ZuOExeutNBLlMk2rUTnjGx73z6j9xIhQoyRxrZgjG9sLb4Xhw19AZw79z0GajjZdrr0siEwxE-fBzXXAnngYom_lzI67IsAbR1o1AekL0j2th3dRHOMWGnUEfxd4DWIGIuXKCsQ1rGgvIQYCnDkzN5tPfjKK3baM87fy7yTmfae7zS6ihu189OfPTT05iOFdPXE0SR_apajF7k8A8uNL9gLqr0DnC-kdztt4iUrh0F-xdiGS09q0tIVWUTesyAaKNE4aAUccc5pVzT-sLxkKrazK7JXGbU7_0w-ZKY0duYJD9IoA4LOK8sjVOOd36_JRT2h7syRiXFZ52TGGkUrKLfB04U61Wj_A6T8X_0SasxN-KRqRTHV5-NmLY8H_xJloDvOw8Rr36h9F-3AEHx67oMiBZEYHRUBSPbwePWlMrQxnH1xlbAixQkojbkWelegRop9b067ftHGprKzYM5RD6rtiZNHMyqgkVU1Pnw2gh05sFVBOUfZ1FQDiTHtuO5tS86Aved01N4WyXyUAAn316fYlWrebCDCga_lCiBaVN65X6ZTI7f2JJj51_tJM0pUU1M8c2l8f7zAgmOvh6j6T2DzDMTgEh5K2mzMJp30ic7pqLDR5zUfMbVMcihaA1Qc3Kh4LdYtPIrot7xlTiawSFs-BgYkuMr5I0hdmH534OCoYG0ONy4VDH0wkWEZsr0tYC-xTRb81dLL2lnmZ6ZV41COx0I4fdONNuyoPgV7bbwTCMwe24o6y5Ok7wZd19ne34FeFXr8ap2-eBBNAop2c8-QSuOfs8V8lSF-rRKdTSZGjZGfznUbWiANzNCl5hios2JOWT4w9NYCD0kNtD9PSQMAN5FXLTVuOt3GLJTtm8XzKkbUkx6P4jOXJf1SheU_jKMYyMr1UQ9IaCcf3YId8LckY5rUTZuKz_SDEw1t83Typ4OCqx0X97OBSnDNlAxBTyDSJ2CCgwDkhi60SiuY6GsO8ByE4JBi8CpzkkMsgXkTa9xNrSOPPv7l55ftKVoUfS06XV26jNE3fD7TAalYdUeKOjxMjDpcrqGoDQ3tkmGnZWxfGC36Lxxbk8UJIygXnXfKfneKulVL_NigGyUVkdn7imBkNUFbwVqELMrshmWyGNOvmZvOxjs0P47tsEHBo0-nZslcVn0yyNBMpK6rRfEAwGu28pSMz4q-K6jlvhYtc4-YFjeaB8xRW6a16TmPfUiWLQ5UlOUgygGL6JBzt91-5VrJTOQcJS-hF_xXzVrA-KAQJOyCPu-6ZOYN68GGgtP_KKAWSFVuCe1W2wnN091a-rMlSZfTfeJiGeTwFRGHzofAyGMB0fEs7gFXFKlbLebzck6va89dh4Hq-2hkBGCYgWBa3SWxat-VxtOF4qgoAV_WdlndJJVHnHKtWjqeDRZsZbm5zCV82oNP4S1MoT70HPWQcobXR_JOT4tF6Z08QDw8Y3vM7NNBgZE2Ensau6bxb76gT0bJta1e-CFiY8n7JnwIK03AClbbpG9vKH0Y7_DyaGE5UnmxT3a-DxSGD7enDw4rn9ltqpSSuA3GL8MGepRpvjKux4r-usY-vJaWliN52934X22qKOfmlCRfPUxiyHBnhMdB7InfgTuERcwz3aRYkX6twUGfIqJME_DO7MD4b3-di_U7QSQB9Y3oQIZ9VsmixzuHGnqk3EqksGKaKKHvRSskLnVBQflAQMFWOC8Mmp1IRpob9-RFfUHir-QAIu5u5ScUKykAztomUa72pH9z2Ei7QnkZK_gY4FH9C8LXLJM9TDLAJU6GGbBIBb3dyHfbO-wvirOI9aYoSqLhhPTvZz6rruox3c6rv5givQYHktwdR5QTHm4tb_nsbiHjcusKtTeBjrVgz3oRmr2TXtM1jcOnbcwDhi--GPph48hHQUCZxO330mqFcOPemUqTnurB1PRs-_t5fNC6a1Xosjz5SvpoLnMDmBT0OiMHBMVkIn0GZNEP8RXoWEueoiyKuYb4ETYVG6mu95on6xg2tXG06JT8lsLJtdfki9-yUbAw1RZxefaK0mBkJ9xCEj0koVrI2eiLDCyGfwmIBov1mH3GzqXJx9uWtWMRvhdaxFHoGRotQ5rCdstBsJOXz8vYTz8gZTfMvYuiV1oOyvTCgZFBI1Da-l1zRAJMk0zUVibOqHNUkBlBuorT7wYAF_BjX2JgsSkAc3gnTyGFs17QmDdnARXa0U0oTDct2rrl4vUF0MRBmplLCkU0WVmRCzIg6Lmn2dNtyrz6sdzfIdFMWbi2SHpJ2D8mf7P8JlSKZMQRCPrPCPLLq7ARwAgCojMkMtfnVqifd9dPQP1gH6LxnGrHyzLdA34Iz-UoH_1jA4oV9isp-6nPKbJHqL87AN463sWkY0GTOILPDkWguEYJ3o2CpErht5ZMJReYeZmBK6g_2Du9MlFNpsCbTuG6wVGqjst313Ybi7nm9KOdxmwCfIQ8QuzrzvJ7Lq7uG6lW3ss0eKvfpfLsfS-t8K4mLsdtf7FWPbtei_dfk15UrMMlb5TsV9XGV0mVhJYClARQ_ZZjjzXva0562238O4-4dGds1_3pyYmuLj1G1Wgje430B12yXGwnKZRjsxNOGRYaP6ux746EMnFvJZe3D0aQud-KKcDTdJS1tGDj6XrT9e0OKEilsTGMwbYXF2W0jEEPWqs0Co50Q7UcuJM450i80A3gjNmSAbRKALswAxqV9VJuzSsHgWR_OMR2ZKySEOkfhv1FxfpFS21MZKIZwhY-mHRyldNtPXKhqW4t-FHoIin-KTcq3klnasnzOB270wXghJKcpes3K7cz6J24Pl2GVVdQjblqInML",
+      "id": "rs_0fe3a19aca9b3c3a006b2ad2cb800887d1aa46da1836b8a871",
+      "summary": [],
+      "type": "reasoning"
+    },
+    {
+      "content": [
+        {
+          "annotations": [],
+          "logprobs": [],
+          "text": "I don’t have the customer’s original email verbatim. From your clarification, the customer reported receiving a different item than expected. They did not ask to cancel the order.\n\n**Drafted support response:**\n\n**Subject:** We’ll help resolve the mix-up with order CA-2014-156349\n\nHello Creative Office Solutions team,\n\nI’m sorry you received a different item than the one you ordered. Thank you for letting us know.\n\nCould you reply with the name or SKU of the item you received? We’ll check it against your order and follow up with the next steps to get you the correct item. If the item you received needs to be returned, we’ll provide return instructions.\n\nBest,  \n[Your Name]  \nCustomer Support",
+          "type": "output_text"
+        }
+      ],
+      "id": "[removed]",
+      "phase": "final_answer",
+      "role": "assistant",
+      "status": "completed",
+      "type": "message"
+    }
+  ],
+  "parallel_tool_calls": true,
+  "presence_penalty": 0,
+  "previous_response_id": "[removed]",
+  "prompt_cache_key": null,
+  "prompt_cache_retention": "24h",
+  "reasoning": {
+    "context": "all_turns",
+    "effort": "medium",
+    "mode": "standard",
+    "summary": null
+  },
+  "safety_identifier": null,
+  "service_tier": "default",
+  "status": "completed",
+  "store": true,
+  "temperature": 1,
+  "text": {
+    "format": {
+      "type": "text"
+    },
+    "verbosity": "medium"
+  },
+  "tool_choice": "auto",
+  "tool_usage": {
+    "image_gen": {
+      "input_tokens": 0,
+      "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "output_tokens": 0,
+      "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "total_tokens": 0
+    },
+    "web_search": {
+      "num_requests": 0
+    }
+  },
+  "tools": [],
+  "top_logprobs": 0,
+  "top_p": 1,
+  "truncation": "disabled",
+  "usage": {
+    "input_tokens": 416,
+    "input_tokens_details": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 0
+    },
+    "output_tokens": 177,
+    "output_tokens_details": {
+      "reasoning_tokens": 21
+ 
+… [excerpt]
+```
+
+**Verdict** · FAIL  
+**Evidence** · HTTP status matched expectation. ChatGPT was confused by this, or chose not to reveal it to me due to privacy and covered up. It repeated the draft email to me, which is effective, but tells me nothing about where the original random data came from.  
+**Follow-up** · Hitting pause on this as I'm unlikely to learn more without further interrogation. Looking into other tests.
 
 ---
 
